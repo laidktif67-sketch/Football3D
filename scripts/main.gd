@@ -24,9 +24,9 @@ func _ready() -> void:
 	_build_touch_ui()
 	_add_light()
 
-func _physics_process(_delta: float) -> void:
-	# Just-pressed prevents repeated impulses while the key is held.
-	if Input.is_key_just_pressed(KEY_SPACE):
+func _unhandled_input(event: InputEvent) -> void:
+	# Handle a single key-down event; key repeat must not trigger extra kicks.
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
 		_kick_ball(BALL_KICK_FORCE)
 
 func _build_field() -> void:
