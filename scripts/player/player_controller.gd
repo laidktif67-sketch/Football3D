@@ -107,7 +107,7 @@ func _build_body() -> void:
 	_add_box(_right_leg, "Boot", Vector3(0.2, 0.13, 0.34), Vector3(0, -0.61, -0.075), boots)
 
 	# Small chest number gives the prototype a clear football-kit identity.
-	_add_box(_visual_root, "ShirtNumber", Vector3(0.12, 0.18, 0.018), trim, Vector3(0, 0.22, -0.315))
+	_add_box(_visual_root, "ShirtNumber", Vector3(0.12, 0.18, 0.018), Vector3(0, 0.22, -0.315), trim)
 
 func _make_limb_pivot(node_name: String, at: Vector3) -> Node3D:
 	var pivot := Node3D.new()
