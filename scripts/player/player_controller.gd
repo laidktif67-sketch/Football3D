@@ -96,12 +96,12 @@ func _build_body() -> void:
 	_add_capsule(_right_arm, "UpperArm", 0.105, 0.62, Vector3(0, -0.24, 0), jersey)
 	_add_sphere(_right_arm, "Hand", 0.105, Vector3(0, -0.57, 0), skin)
 
-	_left_leg = _make_limb_pivot("LeftLeg", Vector3(-0.16, -0.43, 0))
+	_left_leg = _make_limb_pivot("LeftLeg", Vector3(-0.16, -0.36, 0))
 	_visual_root.add_child(_left_leg)
-	_add_capsule(_left_leg, "Sock", 0.115, 0.65, Vector3(0, -0.28, 0), socks)
-	_add_box(_left_leg, "Boot", Vector3(0.2, 0.13, 0.34), Vector3(0, -0.61, -0.075), boots)
+	_add_capsule(_left_leg, "Sock", 0.115, 0.55, Vector3(0, -0.23, 0), socks)
+	_add_box(_left_leg, "Boot", Vector3(0.2, 0.11, 0.34), Vector3(0, -0.47, -0.075), boots)
 
-	_right_leg = _make_limb_pivot("RightLeg", Vector3(0.16, -0.43, 0))
+	_right_leg = _make_limb_pivot("RightLeg", Vector3(0.16, -0.36, 0))
 	_visual_root.add_child(_right_leg)
 	_add_capsule(_right_leg, "Sock", 0.115, 0.65, Vector3(0, -0.28, 0), socks)
 	_add_box(_right_leg, "Boot", Vector3(0.2, 0.13, 0.34), Vector3(0, -0.61, -0.075), boots)
