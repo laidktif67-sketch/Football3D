@@ -10,6 +10,8 @@ This is an early playable foundation, not a complete football game.
 - Procedurally created 3D training pitch and simple goal.
 - One placeholder player controlled by keyboard or on-screen touch buttons.
 - A physics-based football.
+- Physical goalposts and crossbar.
+- Goal trigger detection and a live goals counter.
 - Pass and shoot actions.
 - Third-person follow camera.
 - Godot Compatibility renderer for broader mobile support.
@@ -23,6 +25,10 @@ This is an early playable foundation, not a complete football game.
 1. Download or clone this repository.
 2. Open the folder containing `project.godot` in Godot 4.x.
 3. Run the main scene.
+
+### Development status
+- Phase 1 update is being developed on `feature/phase-01-goal-scoring` before merging to `main`.
+- The goal/scoring update has been committed, but still needs a Godot runtime test on Android and desktop.
 
 ### Current limitations
 - Placeholder geometry only; no realistic player models, animations, teams, match rules, menus, audio, or networking.
