@@ -11,6 +11,8 @@ const BALL_KICK_FORCE := 8.5
 var player: CharacterBody3D
 var ball: RigidBody3D
 var camera: Camera3D
+var score_label: Label
+var goals_scored: int = 0
 var move_up := false
 var move_down := false
 var move_left := false
@@ -75,7 +77,6 @@ func _build_field() -> void:
 	_box("Near goal line", Vector3(FIELD_WIDTH, 0.025, 0.12), Vector3(0, 0.015, FIELD_LENGTH / 2), line_mat, self)
 	_box("Far goal line", Vector3(FIELD_WIDTH, 0.025, 0.12), Vector3(0, 0.015, -FIELD_LENGTH / 2), line_mat, self)
 	_add_circle_mark()
-	_build_goal_at(Vector3(0, 0, -FIELD_LENGTH / 2))
 
 func _add_circle_mark() -> void:
 	var ring := MeshInstance3D.new()
@@ -132,15 +133,35 @@ func _build_ball() -> void:
 	ball.add_child(visual)
 
 func _build_goal() -> void:
-	# Goal is built at the far end of the training pitch.
-	pass
-
-func _build_goal_at(origin: Vector3) -> void:
+	# A simple physical goal with a trigger volume behind the goal line.
+	var origin := Vector3(0, 0, -FIELD_LENGTH / 2)
 	var post_mat := _material(Color(0.94, 0.94, 0.9))
 	var half_width := 3.0
-	_box("Goal left post", Vector3(0.16, 2.1, 0.16), origin + Vector3(-half_width, 1.05, 0), post_mat, self)
-	_box("Goal right post", Vector3(0.16, 2.1, 0.16), origin + Vector3(half_width, 1.05, 0), post_mat, self)
-	_box("Goal crossbar", Vector3(half_width * 2.0 + 0.16, 0.16, 0.16), origin + Vector3(0, 2.1, 0), post_mat, self)
+	_solid_box("Goal left post", Vector3(0.16, 2.1, 0.16), origin + Vector3(-half_width, 1.05, 0), post_mat)
+	_solid_box("Goal right post", Vector3(0.16, 2.1, 0.16), origin + Vector3(half_width, 1.05, 0), post_mat)
+	_solid_box("Goal crossbar", Vector3(half_width * 2.0 + 0.16, 0.16, 0.16), origin + Vector3(0, 2.1, 0), post_mat)
+
+	var goal_sensor := Area3D.new()
+	goal_sensor.name = "GoalScoringArea"
+	goal_sensor.position = origin + Vector3(0, 1.0, 0.45)
+	var sensor_shape := CollisionShape3D.new()
+	var sensor_box := BoxShape3D.new()
+	sensor_box.size = Vector3(5.8, 1.8, 0.8)
+	sensor_shape.shape = sensor_box
+	goal_sensor.add_child(sensor_shape)
+	goal_sensor.body_entered.connect(_on_goal_body_entered)
+	add_child(goal_sensor)
+
+func _on_goal_body_entered(body: Node3D) -> void:
+	if body != ball:
+		return
+	goals_scored += 1
+	if is_instance_valid(score_label):
+		score_label.text = "GOALS: %d" % goals_scored
+	# Defer physics-body changes until the physics query has completed.
+	ball.set_deferred("linear_velocity", Vector3.ZERO)
+	ball.set_deferred("angular_velocity", Vector3.ZERO)
+	ball.set_deferred("global_position", Vector3(0, 0.45, 2.2))
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -169,6 +190,7 @@ func _build_touch_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "TouchControls"
 	add_child(layer)
+	_build_score_ui(layer)
 	var panel := HBoxContainer.new()
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.position = Vector2(18, -112)
@@ -204,6 +226,20 @@ func _build_touch_ui() -> void:
 	actions.add_child(shoot_button)
 	shoot_button.pressed.connect(_kick_ball)
 
+func _build_score_ui(layer: CanvasLayer) -> void:
+	score_label = Label.new()
+	score_label.name = "ScoreLabel"
+	score_label.text = "GOALS: 0"
+	score_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	score_label.offset_left = 0
+	score_label.offset_top = 18
+	score_label.offset_right = 0
+	score_label.offset_bottom = 62
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score_label.add_theme_font_size_override("font_size", 28)
+	score_label.add_theme_color_override("font_color", Color(1, 1, 1))
+	layer.add_child(score_label)
+
 func _make_button(label_text: String, button_size: Vector2) -> Button:
 	var button := Button.new()
 	button.text = label_text
@@ -231,6 +267,24 @@ func _kick_ball_with_force(force: float) -> void:
 	if kick_direction.length() < 0.1:
 		kick_direction = Vector3.FORWARD
 	ball.apply_central_impulse(kick_direction * force + Vector3.UP * force * 0.22)
+
+func _solid_box(node_name: String, size: Vector3, at: Vector3, mat: Material) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = at
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collider.shape = shape
+	body.add_child(collider)
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.material_override = mat
+	body.add_child(visual)
+	add_child(body)
+	return body
 
 func _material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
