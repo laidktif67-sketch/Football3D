@@ -21,7 +21,8 @@ The goal of this stage is maintainability and safer iteration before adding more
 ## Current prototype features
 
 - Procedurally created 3D training pitch and simple goal.
-- One placeholder player controlled by keyboard or on-screen touch buttons.
+- One procedurally assembled stylized player (jersey, shorts, head, arms, socks, and boots) controlled by keyboard or on-screen touch buttons.
+- Basic procedural run-cycle motion for arms and legs.
 - A physics-based football.
 - Pass and shoot actions.
 - Third-person follow camera.
@@ -41,7 +42,7 @@ The goal of this stage is maintainability and safer iteration before adding more
 
 ## Known limitations
 
-- Placeholder geometry only; no realistic player models, animations, teams, match rules, menus, audio, or networking.
+- The player is still a procedural prototype model, not a production-quality scanned or rigged footballer. No full team models, advanced animation, match rules, menus, audio, or networking yet.
 - This branch has not yet been runtime-tested after the V0.2 refactor on Android or desktop.
 - The 11-vs-11, offline match modes, and online play remain future milestones.
 
