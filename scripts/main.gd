@@ -59,6 +59,15 @@ func _physics_process(delta: float) -> void:
 func _build_field() -> void:
 	var grass := _material(Color(0.12, 0.42, 0.19))
 	var line_mat := _material(Color(0.92, 0.95, 0.88))
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "GroundCollision"
+	floor_body.position = Vector3(0, -0.1, 0)
+	var floor_shape := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	floor_box.size = Vector3(FIELD_WIDTH, 0.2, FIELD_LENGTH)
+	floor_shape.shape = floor_box
+	floor_body.add_child(floor_shape)
+	add_child(floor_body)
 	_box("Field", Vector3(FIELD_WIDTH, 0.2, FIELD_LENGTH), Vector3(0, -0.1, 0), grass, self)
 	_box("Centre line", Vector3(FIELD_WIDTH, 0.025, 0.12), Vector3(0, 0.015, 0), line_mat, self)
 	_box("Left touchline", Vector3(0.12, 0.025, FIELD_LENGTH), Vector3(-FIELD_WIDTH / 2, 0.015, 0), line_mat, self)
@@ -76,7 +85,6 @@ func _add_circle_mark() -> void:
 	torus.outer_radius = 2.95
 	ring.mesh = torus
 	ring.position.y = 0.04
-	ring.rotation.x = PI / 2.0
 	ring.material_override = _material(Color(0.92, 0.95, 0.88))
 	add_child(ring)
 
