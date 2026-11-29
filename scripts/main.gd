@@ -1,60 +1,33 @@
 extends Node3D
 
-# Football3D V0.1 - playable training-ground prototype.
-# Original placeholder geometry; no third-party game assets.
+# Football3D V0.2 - modular training-ground foundation.
+# Gameplay components live in dedicated scripts under scripts/.
 
 const FIELD_LENGTH := 36.0
 const FIELD_WIDTH := 22.0
-const PLAYER_SPEED := 7.0
 const BALL_KICK_FORCE := 8.5
+const PASS_FORCE := 5.0
+
+const PLAYER_SCRIPT = preload("res://scripts/player/player_controller.gd")
+const BALL_SCRIPT = preload("res://scripts/ball/football.gd")
+const CAMERA_SCRIPT = preload("res://scripts/camera/follow_camera.gd")
 
 var player: CharacterBody3D
 var ball: RigidBody3D
 var camera: Camera3D
-var move_up := false
-var move_down := false
-var move_left := false
-var move_right := false
 
 func _ready() -> void:
 	_build_field()
 	_build_player()
 	_build_ball()
-	_build_goal()
 	_build_camera()
 	_build_touch_ui()
 	_add_light()
 
-func _physics_process(delta: float) -> void:
-	var direction := Vector3.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or move_up:
-		direction.z -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or move_down:
-		direction.z += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or move_left:
-		direction.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or move_right:
-		direction.x += 1.0
-
-	direction = direction.normalized()
-	player.velocity.x = direction.x * PLAYER_SPEED
-	player.velocity.z = direction.z * PLAYER_SPEED
-	if not player.is_on_floor():
-		player.velocity.y -= 20.0 * delta
-	else:
-		player.velocity.y = 0.0
-	player.move_and_slide()
-
-	if direction.length() > 0.05:
-		player.rotation.y = atan2(-direction.x, -direction.z)
-
-	if Input.is_key_pressed(KEY_SPACE):
-		_kick_ball()
-
-	if is_instance_valid(camera):
-		var target := player.global_position + Vector3(0.0, 8.0, 10.0)
-		camera.global_position = camera.global_position.lerp(target, min(delta * 5.0, 1.0))
-		camera.look_at(player.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+func _physics_process(_delta: float) -> void:
+	# Just-pressed prevents repeated impulses while the key is held.
+	if Input.is_key_just_pressed(KEY_SPACE):
+		_kick_ball(BALL_KICK_FORCE)
 
 func _build_field() -> void:
 	var grass := _material(Color(0.12, 0.42, 0.19))
@@ -89,51 +62,16 @@ func _add_circle_mark() -> void:
 	add_child(ring)
 
 func _build_player() -> void:
-	player = CharacterBody3D.new()
+	player = PLAYER_SCRIPT.new() as CharacterBody3D
 	player.name = "Player"
 	player.position = Vector3(0, 0.95, 5)
 	add_child(player)
 
-	var collider := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.42
-	capsule.height = 1.8
-	collider.shape = capsule
-	player.add_child(collider)
-
-	var visual := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.42
-	mesh.height = 1.8
-	visual.mesh = mesh
-	visual.material_override = _material(Color(0.08, 0.28, 0.92))
-	player.add_child(visual)
-
 func _build_ball() -> void:
-	ball = RigidBody3D.new()
+	ball = BALL_SCRIPT.new() as RigidBody3D
 	ball.name = "Football"
 	ball.position = Vector3(0, 0.45, 2.2)
-	ball.mass = 0.45
-	ball.linear_damp = 0.35
 	add_child(ball)
-
-	var collider := CollisionShape3D.new()
-	var sphere_shape := SphereShape3D.new()
-	sphere_shape.radius = 0.34
-	collider.shape = sphere_shape
-	ball.add_child(collider)
-
-	var visual := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.34
-	sphere.height = 0.68
-	visual.mesh = sphere
-	visual.material_override = _material(Color(0.95, 0.95, 0.9))
-	ball.add_child(visual)
-
-func _build_goal() -> void:
-	# Goal is built at the far end of the training pitch.
-	pass
 
 func _build_goal_at(origin: Vector3) -> void:
 	var post_mat := _material(Color(0.94, 0.94, 0.9))
@@ -143,13 +81,10 @@ func _build_goal_at(origin: Vector3) -> void:
 	_box("Goal crossbar", Vector3(half_width * 2.0 + 0.16, 0.16, 0.16), origin + Vector3(0, 2.1, 0), post_mat, self)
 
 func _build_camera() -> void:
-	camera = Camera3D.new()
+	camera = CAMERA_SCRIPT.new() as Camera3D
 	camera.name = "FollowCamera"
-	camera.position = Vector3(0, 8, 15)
-	camera.current = true
-	camera.fov = 70.0
 	add_child(camera)
-	camera.look_at(player.global_position, Vector3.UP)
+	camera.call("set_target", player)
 
 func _add_light() -> void:
 	var light := DirectionalLight3D.new()
@@ -179,18 +114,18 @@ func _build_touch_ui() -> void:
 	panel.add_child(left_column)
 	var up_button := _make_button("↑", Vector2(64, 52))
 	left_column.add_child(up_button)
-	_bind_hold(up_button, "move_up")
+	_bind_hold(up_button, "up")
 	var middle := HBoxContainer.new()
 	left_column.add_child(middle)
 	var left_button := _make_button("←", Vector2(64, 52))
 	middle.add_child(left_button)
-	_bind_hold(left_button, "move_left")
+	_bind_hold(left_button, "left")
 	var down_button := _make_button("↓", Vector2(64, 52))
 	middle.add_child(down_button)
-	_bind_hold(down_button, "move_down")
+	_bind_hold(down_button, "down")
 	var right_button := _make_button("→", Vector2(64, 52))
 	middle.add_child(right_button)
-	_bind_hold(right_button, "move_right")
+	_bind_hold(right_button, "right")
 
 	var spacer := Control.new()
 	spacer.custom_minimum_size.x = 30
@@ -202,7 +137,7 @@ func _build_touch_ui() -> void:
 	pass_button.pressed.connect(_pass_ball)
 	var shoot_button := _make_button("SHOOT", Vector2(92, 48))
 	actions.add_child(shoot_button)
-	shoot_button.pressed.connect(_kick_ball)
+	shoot_button.pressed.connect(func() -> void: _kick_ball(BALL_KICK_FORCE))
 
 func _make_button(label_text: String, button_size: Vector2) -> Button:
 	var button := Button.new()
@@ -211,26 +146,17 @@ func _make_button(label_text: String, button_size: Vector2) -> Button:
 	button.add_theme_font_size_override("font_size", 18)
 	return button
 
-func _bind_hold(button: Button, flag_name: String) -> void:
-	button.button_down.connect(func() -> void: set(flag_name, true))
-	button.button_up.connect(func() -> void: set(flag_name, false))
+func _bind_hold(button: Button, direction_name: String) -> void:
+	button.button_down.connect(func() -> void: player.call("set_touch_direction", direction_name, true))
+	button.button_up.connect(func() -> void: player.call("set_touch_direction", direction_name, false))
 
 func _pass_ball() -> void:
-	_kick_ball_with_force(5.0)
+	_kick_ball(PASS_FORCE)
 
-func _kick_ball() -> void:
-	_kick_ball_with_force(BALL_KICK_FORCE)
-
-func _kick_ball_with_force(force: float) -> void:
+func _kick_ball(force: float) -> void:
 	if not is_instance_valid(ball) or not is_instance_valid(player):
 		return
-	var offset := ball.global_position - player.global_position
-	if offset.length() > 3.0:
-		return
-	var kick_direction := Vector3(offset.x, 0.18, offset.z).normalized()
-	if kick_direction.length() < 0.1:
-		kick_direction = Vector3.FORWARD
-	ball.apply_central_impulse(kick_direction * force + Vector3.UP * force * 0.22)
+	ball.call("kick_from", player.global_position, force)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
